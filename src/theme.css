@@ -1,0 +1,31 @@
+﻿:root,
+[data-theme="pastel"] {
+  color-scheme: light;
+  --bg: #fdf7f9;          /* page background */
+  --surface: #fff9fb;     /* main cards, inputs */
+  --panel: #fbeaf0;       /* inner panels */
+  --card: #f8cfdc;        /* info cards, chips */
+  --accent: #d67695;      /* main buttons */
+  --accent-soft: #f6b7cb; /* secondary buttons */
+  --ink: #4d303a;         /* text and outlines */
+  --shadow: #4d303a;      /* offset shadows */
+  --muted: #8a6b76;       /* secondary text */
+  --on-accent: #fff9fb;   /* text on accent buttons */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1815;
+  --surface: #26201c;
+  --panel: #2d2621;
+  --card: #382f28;
+  --accent: #e0a458;
+  --accent-soft: #4a3d30;
+  --ink: #f1e6d3;
+  --shadow: #0d0b09;
+  --muted: #b8a892;
+  --on-accent: #1c1815;
+}
+
+body { background: var(--bg); color: var(--ink); }
+body, .theme-fade { transition: background-color .25s ease, color .25s ease; }
