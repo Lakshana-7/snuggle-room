@@ -1,16 +1,16 @@
-﻿:root,
+:root,
 [data-theme="pastel"] {
   color-scheme: light;
-  --bg: #fdf7f9;          /* page background */
-  --surface: #fff9fb;     /* main cards, inputs */
-  --panel: #fbeaf0;       /* inner panels */
-  --card: #f8cfdc;        /* info cards, chips */
-  --accent: #d67695;      /* main buttons */
-  --accent-soft: #f6b7cb; /* secondary buttons */
-  --ink: #4d303a;         /* text and outlines */
-  --shadow: #4d303a;      /* offset shadows */
-  --muted: #8a6b76;       /* secondary text */
-  --on-accent: #fff9fb;   /* text on accent buttons */
+  --bg: #fdf7f9;
+  --surface: #fff9fb;
+  --panel: #fbeaf0;
+  --card: #f8cfdc;
+  --accent: #d67695;
+  --accent-soft: #f6b7cb;
+  --ink: #4d303a;
+  --shadow: #4d303a;
+  --muted: #8a6b76;
+  --on-accent: #fff9fb;
 }
 
 [data-theme="dark"] {
@@ -21,11 +21,28 @@
   --card: #382f28;
   --accent: #e0a458;
   --accent-soft: #4a3d30;
-  --ink: #f1e6d3;
+  --ink: #f7f2ea;
   --shadow: #0d0b09;
   --muted: #b8a892;
   --on-accent: #1c1815;
 }
 
-body { background: var(--bg); color: var(--ink); }
-body, .theme-fade { transition: background-color .25s ease, color .25s ease; }
+/* dark only: replace the pink page gradient and dots with a plain dark background */
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+  background: var(--bg) !important;
+  background-image: none !important;
+  color: var(--ink);
+}
+/* quick full dark shift */
+html[data-theme="dark"] {
+  filter: invert(0.9) hue-rotate(200deg) saturate(0.8);
+  background: #fff;
+}
+html[data-theme="dark"] img,
+html[data-theme="dark"] canvas,
+html[data-theme="dark"] video,
+html[data-theme="dark"] iframe {
+  filter: invert(1) hue-rotate(160deg);
+}

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 export type Theme = "pastel" | "dark";
 const KEY = "snuggle-theme";
@@ -19,7 +19,6 @@ export function useTheme() {
     try { localStorage.setItem(KEY, theme); } catch {}
   }, [theme]);
 
-  // keep multiple toggles (start page + room) and other tabs in sync
   useEffect(() => {
     const onChange = () => setThemeState(getInitialTheme());
     window.addEventListener("snuggle-theme", onChange);
