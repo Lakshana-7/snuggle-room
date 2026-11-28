@@ -13,3 +13,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>
 );
+import { mountMusicDock } from "./music/mountMusicDock";
+mountMusicDock();
+import "./darkTextFix";

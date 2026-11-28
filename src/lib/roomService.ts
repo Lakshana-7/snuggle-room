@@ -1280,14 +1280,38 @@ export function subscribeToRoom(roomCode: string, callbacks: RoomSubscriptionCal
 export interface RoomSignalsCallbacks {
   onOnlineMembersChange: (memberIds: string[]) => void;
   onWave: (fromNickname: string) => void;
-  onBoothCountdown: (payload: { fromNickname: string; targetSlot: number; startAtMs: number }) => void;
-  onBoothSlot: (payload: { slotIndex: number; dataUrl: string; fromNickname: string }) => void;
+  onBoothCountdown: (payload: {
+    fromNickname: string;
+    targetSlot: number;
+    startAtMs: number;
+    autoSeries?: boolean;
+  }) => void;
+  onBoothSlot: (payload: {
+    slotIndex: number;
+    dataUrl: string;
+    fromNickname: string;
+    half?: 'primary' | 'secondary';
+    mode?: 'single' | 'split';
+  }) => void;
+  onBoothLiveFrame?: (payload: { fromNickname: string; dataUrl: string }) => void;
 }
 
 export interface RoomSignalHandle {
   sendWave: (fromNickname: string) => void;
-  sendBoothCountdown: (payload: { fromNickname: string; targetSlot: number; startAtMs: number }) => void;
-  sendBoothSlot: (payload: { slotIndex: number; dataUrl: string; fromNickname: string }) => void;
+  sendBoothCountdown: (payload: {
+    fromNickname: string;
+    targetSlot: number;
+    startAtMs: number;
+    autoSeries?: boolean;
+  }) => void;
+  sendBoothSlot: (payload: {
+    slotIndex: number;
+    dataUrl: string;
+    fromNickname: string;
+    half?: 'primary' | 'secondary';
+    mode?: 'single' | 'split';
+  }) => void;
+  sendBoothLiveFrame: (payload: { fromNickname: string; dataUrl: string }) => void;
   dispose: () => void;
 }
 
@@ -1314,15 +1338,31 @@ export function connectRoomSignals(
       .on('broadcast', { event: 'booth_countdown' }, ({ payload }) => {
         if (payload) {
           callbacks.onBoothCountdown(
-            payload as { fromNickname: string; targetSlot: number; startAtMs: number }
+            payload as {
+              fromNickname: string;
+              targetSlot: number;
+              startAtMs: number;
+              autoSeries?: boolean;
+            }
           );
         }
       })
       .on('broadcast', { event: 'booth_slot' }, ({ payload }) => {
         if (payload) {
           callbacks.onBoothSlot(
-            payload as { slotIndex: number; dataUrl: string; fromNickname: string }
+            payload as {
+              slotIndex: number;
+              dataUrl: string;
+              fromNickname: string;
+              half?: 'primary' | 'secondary';
+              mode?: 'single' | 'split';
+            }
           );
+        }
+      })
+      .on('broadcast', { event: 'booth_live_frame' }, ({ payload }) => {
+        if (payload && callbacks.onBoothLiveFrame) {
+          callbacks.onBoothLiveFrame(payload as { fromNickname: string; dataUrl: string });
         }
       })
       .subscribe(async (status) => {
@@ -1340,6 +1380,9 @@ export function connectRoomSignals(
       },
       sendBoothSlot: (payload) => {
         void ch.send({ type: 'broadcast', event: 'booth_slot', payload });
+      },
+      sendBoothLiveFrame: (payload) => {
+        void ch.send({ type: 'broadcast', event: 'booth_live_frame', payload });
       },
       dispose: () => {
         void client.removeChannel(ch);
@@ -1384,12 +1427,25 @@ export function connectRoomSignals(
         if (p.fromNickname) callbacks.onWave(p.fromNickname);
       } else if (msg?.type === 'booth_countdown' && msg.payload) {
         callbacks.onBoothCountdown(
-          msg.payload as { fromNickname: string; targetSlot: number; startAtMs: number }
+          msg.payload as {
+            fromNickname: string;
+            targetSlot: number;
+            startAtMs: number;
+            autoSeries?: boolean;
+          }
         );
       } else if (msg?.type === 'booth_slot' && msg.payload) {
         callbacks.onBoothSlot(
-          msg.payload as { slotIndex: number; dataUrl: string; fromNickname: string }
+          msg.payload as {
+            slotIndex: number;
+            dataUrl: string;
+            fromNickname: string;
+            half?: 'primary' | 'secondary';
+            mode?: 'single' | 'split';
+          }
         );
+      } else if (msg?.type === 'booth_live_frame' && msg.payload && callbacks.onBoothLiveFrame) {
+        callbacks.onBoothLiveFrame(msg.payload as { fromNickname: string; dataUrl: string });
       }
     };
     if (memberId) {
@@ -1406,6 +1462,9 @@ export function connectRoomSignals(
     },
     sendBoothSlot: (payload) => {
       bc?.postMessage({ type: 'booth_slot', payload });
+    },
+    sendBoothLiveFrame: (payload) => {
+      bc?.postMessage({ type: 'booth_live_frame', payload });
     },
     dispose: () => {
       window.clearInterval(heartbeat);

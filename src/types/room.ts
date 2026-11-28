@@ -19,7 +19,8 @@ export type ObjectType =
   | 'bear'
   | 'floorlamp'
   | 'bean'
-  | 'frameA';
+  | 'frameA'
+  | 'radio';
 
 export type PlacementKind = 'floor' | 'wall';
 
@@ -110,7 +111,7 @@ export interface BucketItem {
 export type PhotoboothLayout = 'strip-4' | 'strip-8' | 'grid-2x2' | 'postcard-4x6';
 export type PhotoboothAspect = 'strip' | '4:6' | '1:1' | '3:4';
 export type PhotoboothFilter = 'natural' | 'warm' | 'bw' | 'peach';
-export type BoothFrameStyle = 'cream' | 'peach' | 'olive' | 'cocoa' | 'check';
+export type BoothFrameStyle = 'cream' | 'peach' | 'rose' | 'lavender' | 'olive' | 'cocoa' | 'check';
 export type BoothCaptionFont = 'hand' | 'pixel' | 'clean';
 export type BoothStickerKind = 'heart' | 'star' | 'sparkle' | 'tape' | 'flower' | 'cat' | 'date' | 'cities';
 export type BoothSlotMode = 'single' | 'split';

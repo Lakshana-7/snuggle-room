@@ -13,36 +13,349 @@
   --on-accent: #fff9fb;
 }
 
-[data-theme="dark"] {
+/* Cozy Plum-Espresso Dark Theme (Pastel day light theme stays untouched) */
+html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1c1815;
-  --surface: #26201c;
-  --panel: #2d2621;
-  --card: #382f28;
-  --accent: #e0a458;
-  --accent-soft: #4a3d30;
-  --ink: #f7f2ea;
-  --shadow: #0d0b09;
-  --muted: #b8a892;
-  --on-accent: #1c1815;
+
+  /* App primary tokens */
+  --bg-cream: #171219;
+  --surface-cream: #231b26;
+  --surface-warm: #312535;
+  --ink-brown: #fff2f6;
+  --ink-muted: #d3b8c5;
+  --peach: #533647;
+  --peach-deep: #b95e80;
+  --olive: #c9527b;
+  --olive-dark: #ae3f67;
+  --terracotta: #f089a7;
+
+  --border-pixel: 2px solid #8a6477;
+  --shadow-pixel: 3px 3px 0 #09060b;
+  --shadow-soft: 2px 2px 0 rgba(8, 5, 10, 0.55);
+
+  /* Auxiliary toggle tokens */
+  --bg: #171219;
+  --surface: #231b26;
+  --panel: #2b212e;
+  --card: #36283a;
+  --accent: #e2749b;
+  --accent-soft: #533647;
+  --ink: #fff2f6;
+  --shadow: #09060b;
+  --muted: #d3b8c5;
+  --on-accent: #fff9fb;
 }
 
-/* dark only: replace the pink page gradient and dots with a plain dark background */
 html[data-theme="dark"],
 html[data-theme="dark"] body,
 html[data-theme="dark"] #root {
-  background: var(--bg) !important;
-  background-image: none !important;
-  color: var(--ink);
+  background: var(--bg-cream);
+  color: var(--ink-brown);
 }
-/* quick full dark shift */
-html[data-theme="dark"] {
-  filter: invert(0.9) hue-rotate(200deg) saturate(0.8);
-  background: #fff;
+
+/* Landing & Room Page Backdrops */
+html[data-theme="dark"] .landing-page {
+  background-color: #171219;
+  background-image:
+    radial-gradient(circle at 16% 14%, rgba(226, 116, 155, 0.16), transparent 44%),
+    radial-gradient(circle at 86% 84%, rgba(160, 120, 185, 0.14), transparent 46%),
+    radial-gradient(rgba(235, 155, 185, 0.14) 1.5px, transparent 1.5px);
 }
-html[data-theme="dark"] img,
-html[data-theme="dark"] canvas,
-html[data-theme="dark"] video,
-html[data-theme="dark"] iframe {
-  filter: invert(1) hue-rotate(160deg);
+
+html[data-theme="dark"] .room-page {
+  background-color: #171219 !important;
+  background-image: radial-gradient(rgba(235, 155, 185, 0.14) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+html[data-theme="dark"] .room-page.period-day {
+  background-image:
+    radial-gradient(circle at 86% 10%, rgba(255, 224, 150, 0.14), transparent 45%),
+    radial-gradient(circle at 14% 12%, rgba(166, 208, 248, 0.12), transparent 45%),
+    radial-gradient(rgba(235, 155, 185, 0.14) 1.5px, transparent 1.5px);
+  background-size: auto, auto, 24px 24px;
+}
+
+html[data-theme="dark"] .room-page.period-golden {
+  background-image:
+    radial-gradient(circle at 84% 14%, rgba(255, 178, 112, 0.16), transparent 48%),
+    radial-gradient(rgba(235, 155, 185, 0.14) 1.5px, transparent 1.5px);
+  background-size: auto, 24px 24px;
+}
+
+html[data-theme="dark"] .room-page.period-night {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(130, 146, 224, 0.16), transparent 46%),
+    radial-gradient(rgba(185, 175, 235, 0.18) 1.5px, transparent 1.5px);
+  background-size: auto, 24px 24px;
+}
+
+html[data-theme="dark"] .landing-hero-card,
+html[data-theme="dark"] .landing-preview-card,
+html[data-theme="dark"] .plate-3d-mini {
+  background: #231b26;
+  box-shadow: 4px 4px 0 #09060b;
+}
+
+html[data-theme="dark"] .washi-tape-top {
+  background: rgba(154, 83, 114, 0.9);
+  border-color: #b78ca1;
+}
+
+html[data-theme="dark"] .mini-feature-pill {
+  background: #2d2231;
+  border-color: #7c596b;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .mini-feature-pill.is-highlight {
+  background: #533647;
+  border-color: #e2749b;
+}
+
+html[data-theme="dark"] .mini-frame-box {
+  background: linear-gradient(135deg, #74445a, #4b3143);
+}
+
+/* 3D Stage Surroundings in Dark Mode */
+html[data-theme="dark"] .plate-3d {
+  background: radial-gradient(ellipse at 55% 32%, #4a3748 0%, #302433 55%, #1d1621 100%);
+}
+
+html[data-theme="dark"] .plate-3d.period-day.is-lights-on {
+  background: radial-gradient(ellipse at 55% 32%, #553f52 0%, #36293a 56%, #201824 100%);
+}
+
+html[data-theme="dark"] .plate-3d.period-day.is-lights-off {
+  background: radial-gradient(ellipse at 55% 35%, #3d2e3d 0%, #271e2b 58%, #18121c 100%);
+}
+
+html[data-theme="dark"] .plate-3d.period-golden.is-lights-on {
+  background: radial-gradient(ellipse at 55% 32%, #68443b 0%, #442b33 56%, #241822 100%);
+}
+
+html[data-theme="dark"] .plate-3d.period-night.is-lights-on {
+  background: radial-gradient(ellipse at 50% 42%, #463b64 0%, #2b2646 58%, #19162d 100%);
+}
+
+/* Typography & Muted Text Contrast */
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] strong,
+html[data-theme="dark"] label {
+  color: #fff4f8;
+}
+
+html[data-theme="dark"] .modal-subtitle,
+html[data-theme="dark"] .landing-subtitle,
+html[data-theme="dark"] .spotlight-copy p,
+html[data-theme="dark"] .recent-meta,
+html[data-theme="dark"] .room-code-text,
+html[data-theme="dark"] .clock-strip-time,
+html[data-theme="dark"] .wall-photo-foot,
+html[data-theme="dark"] .theme-tagline,
+html[data-theme="dark"] .auto-snap-check,
+html[data-theme="dark"] .hangout-url-text,
+html[data-theme="dark"] .empty-state {
+  color: #d6bac7;
+}
+
+/* Buttons, Pills & Controls */
+html[data-theme="dark"] .btn-primary {
+  background: #c9527b;
+  color: #fff9fb;
+  border-color: #ef9cb9;
+}
+
+html[data-theme="dark"] .pixel-icon {
+  filter: drop-shadow(0 0 1px rgba(255, 242, 246, 0.35));
+}
+
+html[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  background: #b04168;
+}
+
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] .btn-invite {
+  background: #533647;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .btn-secondary:hover,
+html[data-theme="dark"] .btn-invite:hover {
+  background: #674257;
+}
+
+html[data-theme="dark"] .btn-tool-sm {
+  background: #35273a;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .btn-tool-sm.is-danger {
+  background: #64303a;
+  color: #ffe8ec;
+}
+
+html[data-theme="dark"] .btn-ghost-xs {
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .btn-ghost-xs:hover,
+html[data-theme="dark"] .btn-circle-help:hover {
+  background: #3b2c40;
+}
+
+html[data-theme="dark"] .toolbar-btn {
+  background: #281f2c;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .toolbar-btn:hover {
+  background: #372a3c;
+}
+
+html[data-theme="dark"] .toolbar-btn.is-active,
+html[data-theme="dark"] .tab-pill.is-active {
+  background: #c9527b;
+  color: #fff9fb;
+  border-color: #f3a4c0;
+}
+
+html[data-theme="dark"] .tab-pill,
+html[data-theme="dark"] .preset-chip {
+  background: #312535;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .preset-chip.is-selected {
+  background: #683b52;
+  border-color: #e98aa9;
+  color: #fff7fa;
+}
+
+html[data-theme="dark"] .room-toast {
+  background: #38283c;
+  color: #fff5f8;
+  border: 1.5px solid #e2749b;
+}
+
+/* HUD, Compass, Camera Buttons */
+html[data-theme="dark"] .compass-3d,
+html[data-theme="dark"] .cam-btn,
+html[data-theme="dark"] .canvas-hover-pill {
+  background: rgba(33, 25, 37, 0.92);
+  color: #fff2f6;
+  border-color: #8a6477;
+}
+
+html[data-theme="dark"] .compass-dial .n {
+  color: #f089a7;
+}
+
+html[data-theme="dark"] .cam-btn.is-active {
+  background: #c9527b;
+  color: #fff9fb;
+  border-color: #f3a4c0;
+}
+
+/* Cards, Modals & Popovers */
+html[data-theme="dark"] .cozy-modal,
+html[data-theme="dark"] .audio-popover,
+html[data-theme="dark"] .furniture-tray-panel,
+html[data-theme="dark"] .selection-bar,
+html[data-theme="dark"] .clock-strip {
+  background: #231b26;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .clock-card,
+html[data-theme="dark"] .wall-photo-card,
+html[data-theme="dark"] .style-section,
+html[data-theme="dark"] .theme-preset-card,
+html[data-theme="dark"] .hangout-active-card,
+html[data-theme="dark"] .static-chip {
+  background: #2c2230;
+  color: #fff2f6;
+  border-color: #795768;
+}
+
+html[data-theme="dark"] .clock-card.period-night {
+  background: #242338;
+}
+
+html[data-theme="dark"] .clock-card.period-golden {
+  background: #392829;
+}
+
+html[data-theme="dark"] .theme-preset-card.is-selected {
+  background: #4e3244;
+  border-color: #e2749b;
+}
+
+html[data-theme="dark"] .synced-booth-banner,
+html[data-theme="dark"] .friends-online-pill.is-live {
+  background: #2b3d30;
+  color: #eef8ef;
+  border-color: #7ea786;
+}
+
+html[data-theme="dark"] .friends-online-pill {
+  background: #2d2231;
+  color: #d6bac7;
+  border-color: #7c596b;
+}
+
+html[data-theme="dark"] .slot-pill {
+  background: #2c2230;
+  color: #fff2f6;
+}
+
+html[data-theme="dark"] .slot-pill.is-filled {
+  background: #2b3d30;
+  color: #eef8ef;
+}
+
+html[data-theme="dark"] .slot-pill.is-active {
+  background: #533647;
+  color: #fff9fb;
+}
+
+html[data-theme="dark"] .audio-toggle-row {
+  background: #2e2332;
+  color: #fff2f6;
+  border-color: #7c596b;
+}
+
+html[data-theme="dark"] .audio-toggle-row.is-on {
+  background: #533647;
+  border-color: #e2749b;
+}
+
+html[data-theme="dark"] .audio-pill {
+  background: #1b141e;
+  color: #fff2f6;
+}
+
+/* Form Controls */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #1b141e !important;
+  color: #fff2f6 !important;
+  border-color: #8a6477 !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #b797a8 !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus {
+  outline: 2px solid #e2749b;
+  border-color: #e2749b !important;
 }

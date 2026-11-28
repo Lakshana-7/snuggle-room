@@ -456,6 +456,33 @@ select {
   background-color: var(--bg-cream);
   background-image: radial-gradient(rgba(185, 94, 123, 0.13) 1.5px, transparent 1.5px);
   background-size: 24px 24px;
+  transition: background 0.45s ease;
+}
+
+.room-page.period-day {
+  background-image:
+    radial-gradient(circle at 86% 10%, rgba(255, 239, 168, 0.72), rgba(255, 224, 178, 0.2) 28%, transparent 52%),
+    radial-gradient(circle at 12% 12%, rgba(188, 229, 255, 0.54), transparent 46%),
+    linear-gradient(180deg, rgba(255, 252, 244, 0.62) 0%, rgba(255, 245, 249, 0.16) 50%, rgba(251, 234, 240, 0.25) 100%),
+    radial-gradient(rgba(185, 94, 123, 0.12) 1.5px, transparent 1.5px);
+  background-size: auto, auto, auto, 24px 24px;
+}
+
+.room-page.period-golden {
+  background-image:
+    radial-gradient(circle at 84% 14%, rgba(255, 198, 130, 0.62), transparent 48%),
+    radial-gradient(circle at 16% 82%, rgba(246, 172, 188, 0.36), transparent 50%),
+    linear-gradient(180deg, rgba(255, 224, 189, 0.48) 0%, rgba(251, 224, 232, 0.18) 100%),
+    radial-gradient(rgba(185, 94, 123, 0.13) 1.5px, transparent 1.5px);
+  background-size: auto, auto, auto, 24px 24px;
+}
+
+.room-page.period-night {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(164, 178, 240, 0.42), transparent 46%),
+    linear-gradient(180deg, rgba(64, 67, 118, 0.26) 0%, rgba(154, 132, 182, 0.14) 55%, rgba(251, 234, 240, 0.08) 100%),
+    radial-gradient(rgba(130, 116, 170, 0.18) 1.5px, transparent 1.5px);
+  background-size: auto, auto, 24px 24px;
 }
 
 .room-topbar {
@@ -1477,7 +1504,60 @@ select {
   overflow: hidden;
   background: #2e2220;
   margin-bottom: 8px;
-  max-height: 180px;
+  max-height: 185px;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.camera-box.is-together-live {
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.camera-pane {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.camera-name-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: rgba(38, 22, 29, 0.78);
+  color: #fff8fa;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.camera-name-tag.is-friend {
+  background: rgba(214, 118, 149, 0.9);
+  color: #fff9fb;
+}
+
+.friends-status-row {
+  margin: 4px 0 8px;
+}
+
+.friends-online-pill {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface-warm);
+  border: 1px dashed rgba(77, 48, 58, 0.35);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.friends-online-pill.is-live {
+  color: var(--ink-brown);
+  background: #dfe9cd;
+  border-style: solid;
+  border-color: var(--ink-brown);
 }
 
 .camera-video {
@@ -1652,6 +1732,23 @@ select {
   cursor: crosshair;
 }
 
+.easel-title-input {
+  flex: 1 1 180px;
+  min-width: 150px;
+  padding: 8px 12px;
+  border: var(--border-pixel);
+  border-radius: 10px;
+  background: var(--surface-cream);
+  color: var(--ink-brown);
+  font-family: inherit;
+  font-size: 0.84rem;
+}
+
+.easel-title-input:focus {
+  outline: 2px solid var(--rose-accent);
+  outline-offset: 1px;
+}
+
 .jigsaw-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1708,8 +1805,11 @@ select {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.25;
+  opacity: 0.55;
   pointer-events: none;
+  z-index: 10;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px rgba(239, 169, 139, 0.6);
 }
 
 .jigsaw-slot {
@@ -2062,12 +2162,37 @@ select {
   max-width: 1120px;
   border-radius: 26px;
   border: var(--border-pixel);
-  background: radial-gradient(ellipse at 60% 35%, #fff9fb, #f6dce5);
+  background: radial-gradient(ellipse at 55% 32%, #ffffff 0%, #fff6fa 48%, #f8dfea 100%);
   box-shadow: var(--shadow-pixel);
   padding: 6px;
   display: flex;
   align-items: stretch;
   justify-content: center;
+  transition: background 0.35s ease;
+}
+
+.plate-3d.period-day.is-lights-on {
+  background: radial-gradient(ellipse at 55% 30%, #ffffff 0%, #fff7fa 50%, #f5dbe7 100%);
+}
+
+.plate-3d.period-day.is-lights-off {
+  background: radial-gradient(ellipse at 55% 35%, #f8edf2 0%, #eed7e2 60%, #dfc0cf 100%);
+}
+
+.plate-3d.period-golden.is-lights-on {
+  background: radial-gradient(ellipse at 55% 32%, #fff5df 0%, #ffe2be 52%, #f4b8ad 100%);
+}
+
+.plate-3d.period-golden.is-lights-off {
+  background: radial-gradient(ellipse at 55% 35%, #f5cfb6 0%, #e4a99c 56%, #c88788 100%);
+}
+
+.plate-3d.period-night.is-lights-on {
+  background: radial-gradient(ellipse at 50% 42%, #594b76 0%, #37345a 55%, #232240 100%);
+}
+
+.plate-3d.period-night.is-lights-off {
+  background: radial-gradient(ellipse at 50% 40%, #2d2c4d 0%, #1d1e38 58%, #131326 100%);
 }
 
 .plate-3d-mini {

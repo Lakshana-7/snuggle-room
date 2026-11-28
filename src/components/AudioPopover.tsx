@@ -27,7 +27,10 @@ export const AudioPopover: React.FC<AudioPopoverProps> = ({
   return (
     <div className="audio-popover" role="dialog" aria-label="cozy sound mixer">
       <div className="audio-popover-head">
-        <span>cozy sound mixer</span>
+        <span className="inline-icon-text">
+          <PixelIcon name="music" size={14} />
+          cozy sound mixer
+        </span>
         <button type="button" className="btn-ghost-xs" onClick={onClose} aria-label="close">
           ✕
         </button>

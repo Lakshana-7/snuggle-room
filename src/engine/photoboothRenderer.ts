@@ -134,6 +134,8 @@ function drawFrameBackground(
   const paletteMap: Record<FrameStyleId, { bg: string; border: string; accent: string }> = {
     cream: { bg: '#FBF5E6', border: '#3D261C', accent: '#EFE3CB' },
     peach: { bg: '#F5B89E', border: '#3D261C', accent: '#FBE0D2' },
+    rose: { bg: '#FAD9E6', border: '#4D303A', accent: '#FFF3F7' },
+    lavender: { bg: '#E6DDF7', border: '#423557', accent: '#F6F1FF' },
     olive: { bg: '#839660', border: '#3D261C', accent: '#9BAE77' },
     cocoa: { bg: '#4A3026', border: '#2A1811', accent: '#624235' },
     check: { bg: '#FBF5E6', border: '#3D261C', accent: '#F2B49A' },
@@ -353,20 +355,20 @@ export function renderPhotoboothCanvas(
         drawCoverImage(ctx, slot.primary, leftRect, cfg.filter);
       } else if (!forExport) {
         ctx.fillStyle = '#8F7160';
-        ctx.font = '700 11px Nunito, sans-serif';
+        ctx.font = '700 11px Quicksand, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('left', leftRect.x + leftRect.w / 2, leftRect.y + leftRect.h / 2);
+        ctx.fillText('you (left)', leftRect.x + leftRect.w / 2, leftRect.y + leftRect.h / 2);
       }
 
       if (slot.secondary) {
         drawCoverImage(ctx, slot.secondary, rightRect, cfg.filter);
       } else if (!forExport) {
         ctx.fillStyle = '#8F7160';
-        ctx.font = '700 11px Nunito, sans-serif';
+        ctx.font = '700 11px Quicksand, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('right', rightRect.x + rightRect.w / 2, rightRect.y + rightRect.h / 2);
+        ctx.fillText('friend (right)', rightRect.x + rightRect.w / 2, rightRect.y + rightRect.h / 2);
       }
 
       // Crisp seam down the middle of split frame

@@ -215,6 +215,16 @@ export const OBJECT_CATALOG: Record<ObjectType, ObjectCatalogItem> = {
     featureTitle: 'framed art',
     featureSubtitle: 'a tiny landscape painting hung on the wall.',
   },
+  radio: {
+    type: 'radio',
+    label: 'cozy radio',
+    kind: 'floor',
+    width: 1,
+    depth: 1,
+    phase: 1,
+    featureTitle: 'cozy radio',
+    featureSubtitle: 'tap to open the music mixer and tune the room vibes.',
+  },
 };
 
 export const CATALOG_LIST: ObjectCatalogItem[] = Object.values(OBJECT_CATALOG);

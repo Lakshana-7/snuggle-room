@@ -90,6 +90,7 @@ interface Room3DCanvasProps {
   objects: RoomObject[];
   decorateMode: boolean;
   lightingPeriod: Exclude<LightingMode, 'auto'>;
+  lightsOn?: boolean;
   style?: RoomStyleConfig | null;
   selectedObjectId: string | null;
   pendingPlaceType: ObjectType | null;
@@ -113,6 +114,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
   objects,
   decorateMode,
   lightingPeriod,
+  lightsOn = true,
   style,
   selectedObjectId,
   pendingPlaceType,
@@ -137,6 +139,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     objects,
     decorateMode,
     lightingPeriod,
+    lightsOn,
     style: style ?? DEFAULT_ROOM_STYLE,
     selectedObjectId,
     pendingPlaceType,
@@ -153,6 +156,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     objects,
     decorateMode,
     lightingPeriod,
+    lightsOn,
     style: style ?? DEFAULT_ROOM_STYLE,
     selectedObjectId,
     pendingPlaceType,
@@ -172,8 +176,11 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     scene: THREE.Scene;
     cam: THREE.PerspectiveCamera;
     world: THREE.Group;
+    amb: THREE.AmbientLight;
     hemi: THREE.HemisphereLight;
     sun: THREE.DirectionalLight;
+    fill: THREE.DirectionalLight;
+    roomGlow: THREE.PointLight;
     els: Record<string, THREE.Group>;
     walls: WallEntry[];
     th: number;
@@ -194,6 +201,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new THREE.Scene();
@@ -201,10 +209,13 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     const world = new THREE.Group();
     scene.add(world);
 
-    const hemi = new THREE.HemisphereLight(0xfff5f8, 0x9b7985, 0.85);
+    const amb = new THREE.AmbientLight(0xfff6fa, 0.5);
+    scene.add(amb);
+
+    const hemi = new THREE.HemisphereLight(0xfff8fb, 0xd4b4c0, 1.2);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffffff, 0.68);
+    const sun = new THREE.DirectionalLight(0xffffff, 1.12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
@@ -218,17 +229,29 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     sun.shadow.bias = -0.0005;
     scene.add(sun, sun.target);
 
+    const fill = new THREE.DirectionalLight(0xfff1f6, 0.5);
+    scene.add(fill, fill.target);
+
     const ctr = new THREE.Vector3(GRID_SIZE / 2, 1.15, GRID_SIZE / 2);
     sun.position.copy(ctr).add(new THREE.Vector3(8, 15, 10));
     sun.target.position.copy(ctr);
+    fill.position.copy(ctr).add(new THREE.Vector3(-9, 9, -8));
+    fill.target.position.copy(ctr);
+
+    const roomGlow = new THREE.PointLight(0xfff5e4, 1.8, 28, 0.75);
+    roomGlow.position.set(GRID_SIZE / 2, 4.6, GRID_SIZE / 2);
+    scene.add(roomGlow);
 
     const state = {
       renderer,
       scene,
       cam,
       world,
+      amb,
       hemi,
       sun,
+      fill,
+      roomGlow,
       els: {} as Record<string, THREE.Group>,
       walls: [] as WallEntry[],
       th: Math.PI / 4,
@@ -241,32 +264,154 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
     };
 
     const rebuildScene = () => {
-      const { objects: objs, style: st, lightingPeriod: period, selectedObjectId: selId, decorateMode: dec } =
-        propsRef.current;
+      const {
+        objects: objs,
+        style: st,
+        lightingPeriod: period,
+        lightsOn: lit,
+        selectedObjectId: selId,
+        decorateMode: dec,
+      } = propsRef.current;
 
       while (world.children.length) world.remove(world.children[0]);
       state.els = {};
       state.walls = [];
 
-      // Lighting tint
+      // Lighting tint + brightness across room & surroundings
       if (period === 'night') {
-        hemi.color.setHex(0xb8c0e8);
-        hemi.groundColor.setHex(0x473543);
-        hemi.intensity = 0.56;
-        sun.color.setHex(0xcfd8ff);
-        sun.intensity = 0.36;
+        sun.position.copy(ctr).add(new THREE.Vector3(-9, 14, -7));
+        sun.color.setHex(0xb8c8ff);
+        sun.intensity = lit ? 0.75 : 0.48;
+        hemi.color.setHex(0xc7d2ff);
+        hemi.groundColor.setHex(lit ? 0x765a73 : 0x45354a);
+        hemi.intensity = lit ? 1.06 : 0.54;
+        amb.color.setHex(0xdfd0f5);
+        amb.intensity = lit ? 0.56 : 0.24;
+        fill.color.setHex(0xffe0b8);
+        fill.intensity = lit ? 0.54 : 0.2;
+        roomGlow.color.setHex(0xffdfa6);
+        roomGlow.intensity = lit ? 3.5 : 0;
       } else if (period === 'golden') {
-        hemi.color.setHex(0xffe4c4);
-        hemi.groundColor.setHex(0x8e6b5c);
-        hemi.intensity = 0.82;
-        sun.color.setHex(0xffcb8c);
-        sun.intensity = 0.76;
+        sun.position.copy(ctr).add(new THREE.Vector3(12, 9.5, 8));
+        sun.color.setHex(0xffbe76);
+        sun.intensity = lit ? 1.28 : 0.86;
+        hemi.color.setHex(0xffe6c7);
+        hemi.groundColor.setHex(0xc88f84);
+        hemi.intensity = lit ? 1.18 : 0.8;
+        amb.color.setHex(0xffe4c4);
+        amb.intensity = lit ? 0.52 : 0.3;
+        fill.color.setHex(0xffd2ad);
+        fill.intensity = lit ? 0.58 : 0.3;
+        roomGlow.color.setHex(0xffd28c);
+        roomGlow.intensity = lit ? 2.45 : 0;
       } else {
-        hemi.color.setHex(0xfff6f9);
-        hemi.groundColor.setHex(0x9d7a88);
-        hemi.intensity = 0.86;
+        sun.position.copy(ctr).add(new THREE.Vector3(8, 16, 10));
         sun.color.setHex(0xffffff);
-        sun.intensity = 0.66;
+        sun.intensity = lit ? 1.2 : 0.88;
+        hemi.color.setHex(0xfff9fc);
+        hemi.groundColor.setHex(0xd8bbc6);
+        hemi.intensity = lit ? 1.24 : 0.92;
+        amb.color.setHex(0xfff6fa);
+        amb.intensity = lit ? 0.56 : 0.34;
+        fill.color.setHex(0xfff0f6);
+        fill.intensity = lit ? 0.56 : 0.34;
+        roomGlow.color.setHex(0xfff6e8);
+        roomGlow.intensity = lit ? 1.9 : 0;
+      }
+
+      // Surrounding 3D courtyard halo + clouds / stars outside the room
+      const deckCol =
+        period === 'night'
+          ? lit
+            ? '#38385C'
+            : '#22243F'
+          : period === 'golden'
+            ? lit
+              ? '#FAD0BA'
+              : '#DFAC9B'
+            : lit
+              ? '#F7DCE6'
+              : '#E5CAD5';
+      const deckAuraCol =
+        period === 'night'
+          ? lit
+            ? '#64547A'
+            : '#2C3052'
+          : period === 'golden'
+            ? lit
+              ? '#FFE5BF'
+              : '#F0BA9E'
+            : lit
+              ? '#FFF5F9'
+              : '#F1DCE4';
+      const deck = new THREE.Mesh(
+        new THREE.CylinderGeometry(8.8, 9.4, 0.14, 48),
+        new THREE.MeshLambertMaterial({ color: deckCol })
+      );
+      deck.position.set(GRID_SIZE / 2, -0.37, GRID_SIZE / 2);
+      deck.receiveShadow = true;
+      world.add(deck);
+
+      const aura = new THREE.Mesh(
+        new THREE.CircleGeometry(7.2, 48),
+        new THREE.MeshBasicMaterial({
+          color: deckAuraCol,
+          transparent: true,
+          opacity: lit ? 0.52 : 0.28,
+        })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.set(GRID_SIZE / 2, -0.295, GRID_SIZE / 2);
+      world.add(aura);
+
+      if (period === 'night') {
+        const moon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 18, 14),
+          new THREE.MeshBasicMaterial({ color: '#FFF3BA' })
+        );
+        moon.position.set(-2.6, 5.2, -2.4);
+        world.add(moon);
+        const starPts: [number, number, number, number][] = [
+          [-3.2, 4.3, 1.8, 0.08],
+          [-2.1, 4.9, 6.4, 0.07],
+          [2.2, 5.1, -2.8, 0.09],
+          [7.4, 4.8, -2.5, 0.07],
+          [10.6, 4.4, 2.2, 0.08],
+          [9.9, 4.7, 7.6, 0.07],
+          [2.8, 4.5, 10.6, 0.08],
+        ];
+        for (const [sx, sy, sz, sr] of starPts) {
+          const star = new THREE.Mesh(
+            new THREE.SphereGeometry(sr, 10, 8),
+            new THREE.MeshBasicMaterial({ color: '#FFF7D6' })
+          );
+          star.position.set(sx, sy, sz);
+          world.add(star);
+        }
+      } else {
+        const orbCol = period === 'golden' ? '#FFCE73' : '#FFF3A8';
+        const sunOrb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.58, 18, 14),
+          new THREE.MeshBasicMaterial({ color: orbCol })
+        );
+        sunOrb.position.set(10.8, period === 'golden' ? 4.0 : 5.3, -2.2);
+        world.add(sunOrb);
+
+        const cloudCol = period === 'golden' ? '#FFE2CC' : '#FFF9FC';
+        const cloudClusters: [number, number, number, number][] = [
+          [-2.3, 4.2, 1.2, 0.5],
+          [-1.7, 4.35, 1.4, 0.4],
+          [10.2, 4.5, 5.8, 0.52],
+          [10.6, 4.35, 6.3, 0.38],
+        ];
+        for (const [cx, cy, cz, cr] of cloudClusters) {
+          const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(cr, 14, 10),
+            new THREE.MeshBasicMaterial({ color: cloudCol, transparent: true, opacity: 0.92 })
+          );
+          puff.position.set(cx, cy, cz);
+          world.add(puff);
+        }
       }
 
       const floorLight = shadeHex(st.floorColor, 0.12);
@@ -360,7 +505,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
           if (ROT_TO_SIDE(item.rotation) !== side) continue;
 
           const wMeta = WALL_META[item.type] ?? { defaultZ: 1.5, height: 1.2 };
-          const m = buildFurniture3DModel(item.type, st, period);
+          const m = buildFurniture3DModel(item.type, st, period, lit);
           m.userData.objectId = item.id;
           const centerOffset = item.x + meta.width / 2;
           const localX =
@@ -382,7 +527,17 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
 
         const deg = normalizeDeg(item.rotation);
         const { hx, hz } = getObjectHalfExtents(item.type, deg);
-        const m = buildFurniture3DModel(item.type, st, period);
+        const m = buildFurniture3DModel(item.type, st, period, lit);
+        if (lit && (item.type === 'floorlamp' || item.type === 'night')) {
+          const lampLight = new THREE.PointLight(
+            period === 'night' ? 0xffe096 : period === 'golden' ? 0xffd79b : 0xfff3d4,
+            period === 'night' ? 1.8 : 1.15,
+            11,
+            0.85
+          );
+          lampLight.position.set(0, item.type === 'floorlamp' ? 1.9 : 1.0, 0);
+          m.add(lampLight);
+        }
         m.userData.objectId = item.id;
         m.position.set(item.x + hx, 0, item.y + hz);
         m.rotation.y = (deg * Math.PI) / 180;
@@ -489,7 +644,7 @@ export const Room3DCanvas: React.FC<Room3DCanvasProps> = ({
   // Rebuild 3D scene when room objects, style, lighting, or selection change
   useEffect(() => {
     threeRef.current?.rebuildScene();
-  }, [objects, style, lightingPeriod, selectedObjectId, decorateMode]);
+  }, [objects, style, lightingPeriod, lightsOn, selectedObjectId, decorateMode]);
 
   // Pointer interaction refs (orbit vs drag)
   const orbRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);

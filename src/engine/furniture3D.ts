@@ -3,38 +3,35 @@ import { OBJECT_CATALOG } from '../data/catalog';
 import { DEFAULT_ROOM_STYLE, shadeHex } from '../data/roomThemes';
 import type { LightingMode, ObjectType, RoomStyleConfig } from '../types/room';
 
-type PartTuple = ['b' | 'c' | 's', number, number, number, number, number, number, string];
+type PartTuple = ['b' | 'c' | 's', number, number, number, number, number, number, string, number?];
 
-const b = (x: number, y: number, z: number, w: number, h: number, d: number, c: string): PartTuple => [
-  'b',
-  x,
-  y,
-  z,
-  w,
-  h,
-  d,
-  c,
-];
-const cy = (x: number, y: number, z: number, r: number, h: number, c: string): PartTuple => [
-  'c',
-  x,
-  y,
-  z,
-  r,
-  h,
-  0,
-  c,
-];
-const sp = (x: number, y: number, z: number, r: number, c: string): PartTuple => [
-  's',
-  x,
-  y,
-  z,
-  r,
-  0,
-  0,
-  c,
-];
+const b = (
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  c: string,
+  emis?: number
+): PartTuple => ['b', x, y, z, w, h, d, c, emis];
+const cy = (
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  h: number,
+  c: string,
+  emis?: number
+): PartTuple => ['c', x, y, z, r, h, 0, c, emis];
+const sp = (
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  c: string,
+  emis?: number
+): PartTuple => ['s', x, y, z, r, 0, 0, c, emis];
 const L4 = (x: number, z: number, s: number, h: number, c: string, y = 0): PartTuple[] =>
   [
     [-1, -1],
@@ -71,12 +68,23 @@ export const WALL_META: Partial<Record<ObjectType, WallSpecMeta>> = {
 function getParts(
   type: ObjectType,
   style: RoomStyleConfig,
-  period: Exclude<LightingMode, 'auto'>
+  period: Exclude<LightingMode, 'auto'>,
+  lightsOn = true
 ): PartTuple[] {
   const bedCol = style.bedColor || ROSE;
   const accentCol = style.accentColor || BLUSH;
   const skyCol =
-    period === 'night' ? '#3E4870' : period === 'golden' ? '#FFD59E' : '#CFE6F2';
+    period === 'night' ? '#273466' : period === 'golden' ? '#FFB978' : '#BEE8FF';
+  const skyEmis = period === 'night' ? 0.35 : period === 'golden' ? 0.58 : 0.45;
+  const shadeCol = !lightsOn
+    ? '#E8D9DF'
+    : period === 'night'
+      ? '#FFF0B3'
+      : period === 'golden'
+        ? '#FFE4A8'
+        : '#FFF7DF';
+  const shadeEmis = lightsOn ? (period === 'night' ? 0.9 : period === 'golden' ? 0.72 : 0.58) : 0;
+  const bulbEmis = lightsOn ? (period === 'night' ? 1.25 : 0.95) : 0;
 
   switch (type) {
     case 'bed':
@@ -210,7 +218,8 @@ function getParts(
         b(0, 0, 0, 0.84, 0.75, 0.84, WOOD),
         b(0, 0.75, 0, 0.92, 0.06, 0.92, WL),
         b(0, 0.35, 0.43, 0.7, 0.25, 0.02, WL),
-        cy(0, 0.81, 0, 0.16, 0.4, period === 'night' ? '#FFF1BA' : '#FFF4F7'),
+        cy(0, 0.81, 0, 0.17, 0.4, shadeCol, shadeEmis),
+        sp(0, 0.92, 0, 0.1, '#FFFCE6', bulbEmis),
       ];
 
     case 'dresser':
@@ -243,17 +252,50 @@ function getParts(
       return [
         cy(0, 0, 0, 0.2, 0.06, WD),
         cy(0, 0, 0, 0.03, 1.8, WD),
-        cy(0, 1.75, 0, 0.27, 0.5, period === 'night' ? '#FFF1BA' : '#FFF4F7'),
+        cy(0, 1.75, 0, 0.28, 0.5, shadeCol, shadeEmis),
+        sp(0, 1.88, 0, 0.14, '#FFFCE6', bulbEmis),
       ];
 
     case 'bean':
       return [sp(0, 0.42, 0, 0.5, '#F2A6BD'), sp(0, 0.7, 0, 0.3, '#F2A6BD')];
 
+    case 'radio':
+      return [
+        // Main body — creamy rounded box
+        b(0, 0.28, 0, 1.0, 0.56, 0.52, '#F5E8D4'),
+        // Speaker grille — dark mesh front
+        b(0, 0.28, 0.27, 0.52, 0.42, 0.04, '#7B5C47'),
+        // Speaker cloth detail strips
+        b(-0.17, 0.3, 0.3, 0.02, 0.32, 0.01, '#9E7A5F'),
+        b(0, 0.3, 0.3, 0.02, 0.32, 0.01, '#9E7A5F'),
+        b(0.17, 0.3, 0.3, 0.02, 0.32, 0.01, '#9E7A5F'),
+        // Dial tuner window — sky blue display
+        b(0.3, 0.38, 0.27, 0.28, 0.14, 0.04, '#B2D8F0', 0.3),
+        // Left dial knob
+        cy(-0.3, 0.2, 0.28, 0.08, 0.06, '#C0906A'),
+        // Right dial knob
+        cy(0.3, 0.2, 0.28, 0.08, 0.06, '#C0906A'),
+        // Top antenna — thin cylinder, slightly tilted (use vertical for simplicity)
+        cy(0.3, 0.56, 0, 0.015, 0.7, '#7B5C47'),
+        // Little feet
+        b(-0.33, 0.04, 0.1, 0.1, 0.06, 0.1, '#C0906A'),
+        b(0.33, 0.04, 0.1, 0.1, 0.06, 0.1, '#C0906A'),
+      ];
+
     // --- Wall items (anchor base at y = 0, front +Z) ---
     case 'window':
       return [
         b(0, 0, 0.05, 2, 2.25, 0.1, '#FFFAFC'),
-        b(0, 0.12, 0.1, 1.76, 2.01, 0.03, skyCol),
+        b(0, 0.12, 0.1, 1.76, 2.01, 0.03, skyCol, skyEmis),
+        ...(period === 'night'
+          ? [
+              sp(-0.42, 1.56, 0.125, 0.15, '#FFF3BA', 0.95),
+              sp(0.36, 1.74, 0.125, 0.05, '#FFF9DC', 0.95),
+              sp(0.16, 1.4, 0.125, 0.04, '#FFF9DC', 0.85),
+            ]
+          : period === 'golden'
+            ? [sp(0.35, 0.65, 0.125, 0.22, '#FFE08E', 0.95)]
+            : [sp(0.4, 1.65, 0.125, 0.18, '#FFF4B0', 0.85)]),
         b(0, 1.1, 0.12, 1.76, 0.07, 0.03, '#FFFAFC'),
         b(0, 0.12, 0.12, 0.07, 2.01, 0.03, '#FFFAFC'),
         b(-0.88, -0.05, 0.14, 0.28, 2.4, 0.05, CR),
@@ -304,13 +346,18 @@ function getParts(
 export function buildFurniture3DModel(
   type: ObjectType,
   style: RoomStyleConfig = DEFAULT_ROOM_STYLE,
-  period: Exclude<LightingMode, 'auto'> = 'day'
+  period: Exclude<LightingMode, 'auto'> = 'day',
+  lightsOn = true
 ): THREE.Group {
   const g = new THREE.Group();
-  const parts = getParts(type, style, period);
+  const parts = getParts(type, style, period, lightsOn);
 
-  for (const [k, x, y, z, a, h, d, c] of parts) {
+  for (const [k, x, y, z, a, h, d, c, emis] of parts) {
     const mat = new THREE.MeshLambertMaterial({ color: c });
+    if (emis && emis > 0) {
+      mat.emissive.set(c);
+      mat.emissiveIntensity = emis;
+    }
     let m: THREE.Mesh;
     if (k === 'b') {
       m = new THREE.Mesh(new THREE.BoxGeometry(a, h, d), mat);
@@ -322,8 +369,9 @@ export function buildFurniture3DModel(
       m = new THREE.Mesh(new THREE.SphereGeometry(a, 16, 12), mat);
       m.position.set(x, y, z);
     }
-    m.castShadow = true;
-    m.receiveShadow = true;
+    const selfLit = Boolean(emis && emis > 0);
+    m.castShadow = !selfLit;
+    m.receiveShadow = !selfLit;
     g.add(m);
   }
   return g;

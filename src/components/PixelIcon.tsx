@@ -28,7 +28,8 @@ export type PixelIconName =
   | 'brush'
   | 'puzzle'
   | 'heart'
-  | 'palette';
+  | 'palette'
+  | 'lamp';
 
 interface PixelIconProps {
   name: PixelIconName;
@@ -261,23 +262,40 @@ function renderIcon(name: PixelIconName): React.ReactNode {
     case 'music':
       return (
         <>
-          <rect x="6" y="2" width="7" height="2" fill="currentColor" />
-          <rect x="6" y="4" width="2" height="8" fill="currentColor" />
-          <rect x="11" y="4" width="2" height="7" fill="currentColor" />
-          <rect x="3" y="10" width="4" height="3" fill="currentColor" />
-          <rect x="8" y="9" width="4" height="3" fill="currentColor" />
+          <path
+            d="M5.5 11.8V4.1L13 2.5V10.1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="5.5"
+            y1="6.3"
+            x2="13"
+            y2="4.7"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <ellipse cx="4.1" cy="12.1" rx="2.2" ry="1.7" fill="currentColor" />
+          <ellipse cx="11.6" cy="10.5" rx="2.2" ry="1.7" fill="currentColor" />
         </>
       );
 
     case 'mixer':
       return (
         <>
-          <rect x="2" y="5" width="2" height="9" fill="currentColor" />
-          <rect x="7" y="2" width="2" height="12" fill="currentColor" />
-          <rect x="12" y="4" width="2" height="10" fill="currentColor" />
-          <rect x="1" y="7" width="4" height="2" fill={C.peach} />
-          <rect x="6" y="4" width="4" height="2" fill={C.oliveLight} />
-          <rect x="11" y="9" width="4" height="2" fill={C.gold} />
+          <path
+            d="M3 10V8a5 5 0 0 1 10 0v2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <rect x="1.8" y="8.6" width="2.9" height="4.8" rx="1.4" fill="currentColor" />
+          <rect x="11.3" y="8.6" width="2.9" height="4.8" rx="1.4" fill="currentColor" />
         </>
       );
 
@@ -352,6 +370,17 @@ function renderIcon(name: PixelIconName): React.ReactNode {
           <rect x="3" y="7" width="10" height="7" fill={C.ink} />
           <rect x="4" y="8" width="8" height="5" fill={C.peach} />
           <rect x="7" y="9" width="2" height="3" fill={C.ink} />
+        </>
+      );
+
+    case 'lamp':
+      return (
+        <>
+          <rect x="4" y="2" width="8" height="2" fill="currentColor" />
+          <rect x="3" y="4" width="10" height="4" fill="currentColor" />
+          <rect x="4" y="4" width="8" height="3" fill={C.gold} />
+          <rect x="7" y="8" width="2" height="4" fill="currentColor" />
+          <rect x="5" y="12" width="6" height="2" fill="currentColor" />
         </>
       );
 

@@ -28,14 +28,28 @@ interface PhotoboothModalProps {
   roomCode: string;
   roomName: string;
   members: Member[];
+  onlineFriendNames?: string[];
   currentNickname: string;
   photos: RoomPhoto[];
   boothSession: BoothSession | null;
-  syncedCountdownSignal?: { fromNickname: string; targetSlot: number; startAtMs: number } | null;
+  syncedCountdownSignal?: {
+    fromNickname: string;
+    targetSlot: number;
+    startAtMs: number;
+    autoSeries?: boolean;
+  } | null;
+  friendLiveFrame?: { fromNickname: string; dataUrl: string; atMs: number } | null;
   syncedBanner?: string | null;
   onSaveBoothSession: (session: Omit<BoothSession, 'id' | 'updated_at'>) => Promise<void>;
   onClearBoothSession: () => Promise<void>;
-  onTriggerSyncedCountdown?: (targetSlot: number) => void;
+  onTriggerSyncedCountdown?: (targetSlot: number, autoSeries?: boolean) => void;
+  onBroadcastBoothSlot?: (payload: {
+    slotIndex: number;
+    dataUrl: string;
+    half: 'primary' | 'secondary';
+    mode: 'single' | 'split';
+  }) => void;
+  onSendLiveFrame?: (dataUrl: string) => void;
   onSavePhoto: (dataUrl: string, layout: string) => Promise<void>;
   onDeletePhoto: (id: string) => Promise<void>;
   onClose: () => void;
@@ -79,14 +93,18 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
   roomCode,
   roomName,
   members,
+  onlineFriendNames = [],
   currentNickname,
   photos,
   boothSession,
   syncedCountdownSignal,
+  friendLiveFrame,
   syncedBanner,
   onSaveBoothSession,
   onClearBoothSession,
   onTriggerSyncedCountdown,
+  onBroadcastBoothSlot,
+  onSendLiveFrame,
   onSavePhoto,
   onDeletePhoto,
   onClose,
@@ -96,7 +114,7 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
   // Active shared session state (initialized from room's boothSession or cozy defaults)
   const [layout, setLayout] = useState<PhotoboothLayout>(boothSession?.layout ?? 'strip-4');
   const [aspect, setAspect] = useState<PhotoboothAspect>(boothSession?.aspect ?? 'strip');
-  const [frame, setFrame] = useState<FrameStyleId>(boothSession?.frame ?? 'cream');
+  const [frame, setFrame] = useState<FrameStyleId>(boothSession?.frame ?? 'rose');
   const [filter, setFilter] = useState<PhotoboothFilter>(boothSession?.filter ?? 'natural');
   const [caption, setCaption] = useState<string>(
     boothSession?.caption ?? `${roomName} · nov 2026`
@@ -131,6 +149,16 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragStickerRef = useRef<{ id: string } | null>(null);
   const lastRemoteSignalRef = useRef<number>(0);
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const activeTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      activeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      activeTimersRef.current = [];
+    };
+  }, []);
 
   const dims = useMemo(() => getCanvasDimensions(layout, aspect), [layout, aspect]);
 
@@ -239,13 +267,40 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
     activeSlot,
   ]);
 
+  // Stream compact preview frames to friends in the same room while camera is open
+  useEffect(() => {
+    if (!cameraOn || !onSendLiveFrame) return;
+    const id = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video || !video.videoWidth || !video.videoHeight) return;
+      const thumbW = 168;
+      const thumbH = Math.round((video.videoHeight / video.videoWidth) * thumbW);
+      const c = document.createElement('canvas');
+      c.width = thumbW;
+      c.height = thumbH;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      if (mirrored) {
+        ctx.translate(thumbW, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, thumbW, thumbH);
+      onSendLiveFrame(c.toDataURL('image/jpeg', 0.52));
+    }, 240);
+    return () => window.clearInterval(id);
+  }, [cameraOn, mirrored, onSendLiveFrame]);
+
   // Respond to remote synced countdown when autoSnapWithFriend + cameraOn are active
   useEffect(() => {
     if (!syncedCountdownSignal) return;
     if (syncedCountdownSignal.startAtMs === lastRemoteSignalRef.current) return;
     lastRemoteSignalRef.current = syncedCountdownSignal.startAtMs;
     if (!autoSnapWithFriend || !cameraOn || countdown !== null) return;
-    runCountdownAndCapture(syncedCountdownSignal.targetSlot, false);
+    if (syncedCountdownSignal.autoSeries) {
+      runSyncedAutoSeries(syncedCountdownSignal.targetSlot, false, 'secondary');
+    } else {
+      runCountdownAndCapture(syncedCountdownSignal.targetSlot, false, 'secondary');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncedCountdownSignal]);
 
@@ -284,24 +339,45 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
     }
   }, [cameraOn]);
 
-  function writeImageToSlot(slotIdx: number, dataUrl: string, halfOverride?: 'primary' | 'secondary') {
-    const nextSlots = slots.map((entry, idx) => {
+  function writeImageToSlot(
+    slotIdx: number,
+    dataUrl: string,
+    halfOverride?: 'primary' | 'secondary',
+    advanceCursor = true
+  ) {
+    const baseSlots = slotsRef.current;
+    let usedSide: 'primary' | 'secondary' = halfOverride ?? splitHalf;
+    let finalMode: 'single' | 'split' = 'single';
+
+    const nextSlots = baseSlots.map((entry, idx) => {
       if (idx !== slotIdx) return entry;
+      finalMode = entry.mode;
       if (entry.mode === 'split') {
         const side = halfOverride ?? splitHalf;
+        usedSide = side;
         return side === 'secondary'
           ? { ...entry, secondaryUrl: dataUrl, secondaryBy: currentNickname }
           : { ...entry, primaryUrl: dataUrl, primaryBy: currentNickname };
       }
+      usedSide = 'primary';
       return { ...entry, primaryUrl: dataUrl, primaryBy: currentNickname };
     });
 
+    slotsRef.current = nextSlots;
     setSlots(nextSlots);
     persistSession({ slots: nextSlots });
+    onBroadcastBoothSlot?.({
+      slotIndex: slotIdx,
+      dataUrl,
+      half: usedSide,
+      mode: finalMode,
+    });
+
+    if (!advanceCursor) return;
 
     const currentEntry = nextSlots[slotIdx];
     if (currentEntry.mode === 'split') {
-      if (splitHalf === 'primary' && !currentEntry.secondaryUrl) {
+      if (usedSide === 'primary' && !currentEntry.secondaryUrl && onlineFriendNames.length === 0) {
         setSplitHalf('secondary');
       } else {
         setActiveSlot((slotIdx + 1) % slotCount);
@@ -312,7 +388,20 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
     }
   }
 
-  function captureFromVideo(slotIdx = activeSlot) {
+  function setAllSlotsMode(mode: 'single' | 'split') {
+    const nextSlots = slotsRef.current.map((entry) => ({ ...entry, mode }));
+    slotsRef.current = nextSlots;
+    setSlots(nextSlots);
+    setSplitHalf('primary');
+    persistSession({ slots: nextSlots });
+    soundEngine.rotate();
+  }
+
+  function captureFromVideo(
+    slotIdx = activeSlot,
+    halfOverride?: 'primary' | 'secondary',
+    advanceCursor = true
+  ) {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
     const snap = document.createElement('canvas');
@@ -328,14 +417,20 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
     sCtx.drawImage(video, 0, 0, snap.width, snap.height);
     const dataUrl = resizeCapturedDataUrl(snap);
     soundEngine.place();
-    writeImageToSlot(slotIdx, dataUrl);
+    writeImageToSlot(slotIdx, dataUrl, halfOverride, advanceCursor);
   }
 
-  function runCountdownAndCapture(targetIdx: number, broadcast: boolean) {
+  function runCountdownAndCapture(
+    targetIdx: number,
+    broadcast: boolean,
+    halfOverride?: 'primary' | 'secondary',
+    onComplete?: () => void
+  ) {
     if (!cameraOn || countdown !== null) return;
     if (broadcast && onTriggerSyncedCountdown) {
-      onTriggerSyncedCountdown(targetIdx);
+      onTriggerSyncedCountdown(targetIdx, false);
     }
+    setActiveSlot(targetIdx);
     setCountdown(3);
     soundEngine.click();
     let val = 3;
@@ -347,9 +442,51 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
       } else {
         window.clearInterval(timer);
         setCountdown(null);
-        captureFromVideo(targetIdx);
+        captureFromVideo(targetIdx, halfOverride, !onComplete);
+        onComplete?.();
       }
     }, 850);
+  }
+
+  function runSyncedAutoSeries(
+    startIdx = 0,
+    broadcast = true,
+    halfOverride?: 'primary' | 'secondary'
+  ) {
+    if (!cameraOn || countdown !== null) return;
+    if (broadcast) {
+      // Automatically switch strip slots to 2-in-1 split if not already, so both friends fit side by side
+      if (slotsRef.current.slice(0, slotCount).every((s) => s.mode === 'single')) {
+        setAllSlotsMode('split');
+      }
+      onTriggerSyncedCountdown?.(startIdx, true);
+    }
+    const shots = Math.min(4, slotCount);
+    const runShot = (step: number) => {
+      const idx = (startIdx + step) % slotCount;
+      setActiveSlot(idx);
+      setCountdown(3);
+      soundEngine.click();
+      let val = 3;
+      const intervalId = window.setInterval(() => {
+        val -= 1;
+        if (val > 0) {
+          soundEngine.click();
+          setCountdown(val);
+        } else {
+          window.clearInterval(intervalId);
+          setCountdown(null);
+          captureFromVideo(idx, halfOverride, false);
+          if (step + 1 < shots) {
+            const nextTid = window.setTimeout(() => runShot(step + 1), 700);
+            activeTimersRef.current.push(nextTid);
+          } else {
+            setActiveSlot((startIdx + shots) % slotCount);
+          }
+        }
+      }, 850);
+    };
+    runShot(0);
   }
 
   function handleUploadFiles(e: React.ChangeEvent<HTMLInputElement>) {
@@ -763,6 +900,8 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
                     }}
                     aria-label="frame style"
                   >
+                    <option value="rose">frame: pastel rose</option>
+                    <option value="lavender">frame: dreamy lilac</option>
                     <option value="cream">frame: cream paper</option>
                     <option value="peach">frame: warm peach</option>
                     <option value="olive">frame: olive sage</option>
@@ -791,23 +930,45 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
               <section className="booth-section">
                 <div className="booth-section-head">
                   <div className="booth-section-title" style={{ marginBottom: 0 }}>
-                    2. shoot slot #{activeSlot + 1} ({currentEntry.mode === 'split' ? '2-in-1 split' : 'single'})
+                    2. shoot slot #{activeSlot + 1} ({currentEntry.mode === 'split' ? '2-in-1 together' : 'single'})
                   </div>
                   <div className="booth-slot-toggles">
                     <button
                       type="button"
+                      className={`preset-chip ${slots.slice(0, slotCount).every((s) => s.mode === 'split') ? 'is-selected' : ''}`}
+                      onClick={() =>
+                        setAllSlotsMode(
+                          slots.slice(0, slotCount).every((s) => s.mode === 'split') ? 'single' : 'split'
+                        )
+                      }
+                      title="set every frame on this strip for you + friend side-by-side"
+                    >
+                      {slots.slice(0, slotCount).every((s) => s.mode === 'split')
+                        ? 'all 2-in-1: on'
+                        : 'all frames 2-in-1'}
+                    </button>
+                    <button
+                      type="button"
                       className={`preset-chip ${currentEntry.mode === 'split' ? 'is-selected' : ''}`}
                       onClick={toggleActiveSlotSplitMode}
-                      title="split this photo frame into left (you) + right (friend)"
+                      title="toggle split frame for this slot"
                     >
-                      {currentEntry.mode === 'split' ? 'split frame: on' : 'split 2-in-1'}
+                      {currentEntry.mode === 'split' ? 'split: on' : 'split slot'}
                     </button>
                     {(currentEntry.primaryUrl || currentEntry.secondaryUrl) && (
                       <button type="button" className="btn-ghost-xs" onClick={clearActiveSlot}>
-                        clear slot
+                        clear
                       </button>
                     )}
                   </div>
+                </div>
+
+                <div className="friends-status-row">
+                  <span className={`friends-online-pill ${onlineFriendNames.length > 0 ? 'is-live' : ''}`}>
+                    {onlineFriendNames.length > 0
+                      ? `with ${onlineFriendNames.join(', ')} live in booth`
+                      : 'alone right now · use 2-in-1 or share link so a friend joins live'}
+                  </span>
                 </div>
 
                 {syncedBanner && <div className="synced-booth-banner">{syncedBanner}</div>}
@@ -844,27 +1005,42 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
                       className={`preset-chip ${splitHalf === 'primary' ? 'is-selected' : ''}`}
                       onClick={() => setSplitHalf('primary')}
                     >
-                      left ({currentEntry.primaryBy ?? 'empty'})
+                      left ({currentEntry.primaryBy ?? 'you'})
                     </button>
                     <button
                       type="button"
                       className={`preset-chip ${splitHalf === 'secondary' ? 'is-selected' : ''}`}
                       onClick={() => setSplitHalf('secondary')}
                     >
-                      right ({currentEntry.secondaryBy ?? 'empty'})
+                      right ({currentEntry.secondaryBy ?? 'friend'})
                     </button>
                   </div>
                 )}
 
                 {cameraOn && (
-                  <div className="camera-box">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className={`camera-video ${mirrored ? 'is-mirrored' : ''}`}
-                    />
+                  <div className={`camera-box ${friendLiveFrame ? 'is-together-live' : ''}`}>
+                    <div className="camera-pane">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className={`camera-video ${mirrored ? 'is-mirrored' : ''}`}
+                      />
+                      <span className="camera-name-tag">{currentNickname}</span>
+                    </div>
+                    {friendLiveFrame && (
+                      <div className="camera-pane camera-friend-pane">
+                        <img
+                          src={friendLiveFrame.dataUrl}
+                          alt={friendLiveFrame.fromNickname}
+                          className="camera-video"
+                        />
+                        <span className="camera-name-tag is-friend">
+                          {friendLiveFrame.fromNickname} · live
+                        </span>
+                      </div>
+                    )}
                     {countdown !== null && <div className="countdown-overlay">{countdown}</div>}
                   </div>
                 )}
@@ -881,10 +1057,25 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
                       <button
                         type="button"
                         className="btn-primary"
-                        onClick={() => runCountdownAndCapture(activeSlot, true)}
+                        onClick={() =>
+                          runCountdownAndCapture(
+                            activeSlot,
+                            true,
+                            currentEntry.mode === 'split' ? splitHalf : undefined
+                          )
+                        }
                         disabled={countdown !== null}
                       >
                         {countdown !== null ? `snapping ${countdown}...` : 'synced 3s snap'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => runSyncedAutoSeries(0, true, 'primary')}
+                        disabled={countdown !== null}
+                        title="shoots 4 synced poses in a row with your friend into 2-in-1 frames"
+                      >
+                        4-shot strip together
                       </button>
                       <button
                         type="button"

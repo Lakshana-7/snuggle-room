@@ -124,6 +124,7 @@ export const RoomPage: React.FC = () => {
   const [volume, setVolume] = useState(() => soundEngine.volume);
 
   const [lightingMode, setLightingMode] = useState<LightingMode>('auto');
+  const [lightsOn, setLightsOn] = useState(true);
   const [catPurrUntil, setCatPurrUntil] = useState(0);
   const [catMoodIdx, setCatMoodIdx] = useState(0);
   const [onlineMemberIds, setOnlineMemberIds] = useState<string[]>([]);
@@ -132,6 +133,12 @@ export const RoomPage: React.FC = () => {
     fromNickname: string;
     targetSlot: number;
     startAtMs: number;
+    autoSeries?: boolean;
+  } | null>(null);
+  const [friendLiveFrame, setFriendLiveFrame] = useState<{
+    fromNickname: string;
+    dataUrl: string;
+    atMs: number;
   } | null>(null);
   const [syncedBoothBanner, setSyncedBoothBanner] = useState<string | null>(null);
   const signalRef = useRef<RoomSignalHandle | null>(null);
@@ -147,6 +154,15 @@ export const RoomPage: React.FC = () => {
     const t = window.setTimeout(() => setToast(null), 2400);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  // Clear stale remote friend live camera frame after 3s of silence
+  useEffect(() => {
+    if (!friendLiveFrame) return;
+    const t = window.setTimeout(() => {
+      setFriendLiveFrame((cur) => (cur && Date.now() - cur.atMs >= 2900 ? null : cur));
+    }, 3000);
+    return () => window.clearTimeout(t);
+  }, [friendLiveFrame]);
 
   // Live clock tick every 15s
   useEffect(() => {
@@ -250,11 +266,41 @@ export const RoomPage: React.FC = () => {
         soundEngine.click();
         setSyncedCountdownSignal(payload);
         setSyncedBoothBanner(
-          `${payload.fromNickname} started a synced 3s countdown for slot #${payload.targetSlot + 1}!`
+          payload.autoSeries
+            ? `${payload.fromNickname} started a synced 4-shot strip together!`
+            : `${payload.fromNickname} started a synced 3s countdown for slot #${payload.targetSlot + 1}!`
         );
       },
-      onBoothSlot: () => {
-        // Persistent boothSession handles slot synchronization across both async and live visits
+      onBoothSlot: (payload) => {
+        setBoothSession((prev) => {
+          if (!prev) return prev;
+          const nextSlots = [...prev.slots];
+          const existing = nextSlots[payload.slotIndex] ?? {
+            mode: payload.mode ?? 'single',
+            primaryUrl: null,
+          };
+          const nextMode = payload.mode ?? existing.mode;
+          nextSlots[payload.slotIndex] =
+            nextMode === 'split' && payload.half === 'secondary'
+              ? {
+                  ...existing,
+                  mode: 'split',
+                  secondaryUrl: payload.dataUrl,
+                  secondaryBy: payload.fromNickname,
+                }
+              : {
+                  ...existing,
+                  mode: nextMode,
+                  primaryUrl: payload.dataUrl,
+                  primaryBy: payload.fromNickname,
+                };
+          return { ...prev, slots: nextSlots };
+        });
+      },
+      onBoothLiveFrame: (payload) => {
+        if (payload.fromNickname && payload.fromNickname !== currentMember?.nickname) {
+          setFriendLiveFrame({ ...payload, atMs: Date.now() });
+        }
       },
     });
     signalRef.current = handle;
@@ -498,6 +544,15 @@ export const RoomPage: React.FC = () => {
       cycleLighting();
       return;
     }
+    if (obj.type === 'floorlamp' || obj.type === 'night') {
+      toggleRoomLights();
+      return;
+    }
+    if (obj.type === 'radio') {
+      soundEngine.click();
+      setShowAudio((s) => !s);
+      return;
+    }
     soundEngine.click();
     setInspectedObject(obj);
   }
@@ -507,6 +562,15 @@ export const RoomPage: React.FC = () => {
     setLightingMode(next);
     soundEngine.click();
     showToast(`lighting: ${next}`);
+  }
+
+  function toggleRoomLights() {
+    setLightsOn((prev) => {
+      const next = !prev;
+      soundEngine.click();
+      showToast(next ? 'room lights on — bright & warm' : 'room lamps dimmed');
+      return next;
+    });
   }
 
   function handleToggleMusic() {
@@ -612,14 +676,20 @@ export const RoomPage: React.FC = () => {
     await deleteBucketItem(roomCode, id);
   }
 
-  async function handleSavePhoto(dataUrl: string, layout: string) {
+  async function handleSavePhoto(dataUrl: string, layout: string, toastMessage = 'pinned strip to photo wall!') {
     const saved = await saveRoomPhoto({
       room_code: roomCode,
       storage_path: dataUrl,
       layout,
     });
     setPhotos((prev) => (prev.some((p) => p.id === saved.id) ? prev : [saved, ...prev]));
-    showToast('pinned strip to photo wall!');
+    showToast(toastMessage);
+  }
+
+  async function handleSavePainting(dataUrl: string, title?: string) {
+    const cleanTitle = title?.trim();
+    const layout = cleanTitle ? `painting: ${cleanTitle}` : 'painting';
+    await handleSavePhoto(dataUrl, layout, 'saved painting to easel gallery!');
   }
 
   async function handleDeletePhoto(id: string) {
@@ -719,7 +789,7 @@ export const RoomPage: React.FC = () => {
 
   return (
     <div
-      className="room-page"
+      className={`room-page period-${effectivePeriod} ${lightsOn ? 'is-lights-on' : 'is-lights-off'}`}
       style={{ backgroundColor: room.style?.bgColor ?? undefined }}
     >
       {/* Top Floating Bar */}
@@ -801,11 +871,14 @@ export const RoomPage: React.FC = () => {
 
       {/* Main Centered 3D Room */}
       <main className="room-stage">
-        <div className="plate-3d">
+        <div
+          className={`plate-3d period-${effectivePeriod} ${lightsOn ? 'is-lights-on' : 'is-lights-off'}`}
+        >
           <Room3DCanvas
             objects={objects}
             decorateMode={decorateMode}
             lightingPeriod={effectivePeriod}
+            lightsOn={lightsOn}
             style={room.style}
             selectedObjectId={selectedObjectId}
             pendingPlaceType={pendingPlaceType}
@@ -1038,6 +1111,16 @@ export const RoomPage: React.FC = () => {
 
           <button
             type="button"
+            className={`toolbar-btn ${lightsOn ? 'is-active' : ''}`}
+            onClick={toggleRoomLights}
+            title="switch bright room lights on or dim"
+          >
+            <PixelIcon name="lamp" size={15} />
+            {lightsOn ? 'lights on' : 'lights dim'}
+          </button>
+
+          <button
+            type="button"
             className={`toolbar-btn ${musicPlaying ? 'is-active' : ''}`}
             onClick={() => {
               if (!musicPlaying && !showAudio) {
@@ -1125,10 +1208,14 @@ export const RoomPage: React.FC = () => {
           roomCode={room.code}
           roomName={room.name}
           members={members}
+          onlineFriendNames={members
+            .filter((m) => m.id !== currentMemberId && onlineMemberIds.includes(m.id))
+            .map((m) => m.nickname)}
           currentNickname={currentMember?.nickname ?? 'someone'}
           photos={photos}
           boothSession={boothSession}
           syncedCountdownSignal={syncedCountdownSignal}
+          friendLiveFrame={friendLiveFrame}
           syncedBanner={syncedBoothBanner}
           onSaveBoothSession={async (sessionPayload) => {
             const saved = await saveBoothSession(sessionPayload);
@@ -1139,11 +1226,24 @@ export const RoomPage: React.FC = () => {
             setBoothSession(null);
             setSyncedBoothBanner(null);
           }}
-          onTriggerSyncedCountdown={(targetSlot) => {
+          onTriggerSyncedCountdown={(targetSlot, autoSeries) => {
             signalRef.current?.sendBoothCountdown({
               fromNickname: currentMember?.nickname ?? 'someone',
               targetSlot,
               startAtMs: Date.now(),
+              autoSeries,
+            });
+          }}
+          onBroadcastBoothSlot={(payload) => {
+            signalRef.current?.sendBoothSlot({
+              ...payload,
+              fromNickname: currentMember?.nickname ?? 'someone',
+            });
+          }}
+          onSendLiveFrame={(dataUrl) => {
+            signalRef.current?.sendBoothLiveFrame({
+              fromNickname: currentMember?.nickname ?? 'someone',
+              dataUrl,
             });
           }}
           onSavePhoto={handleSavePhoto}
@@ -1166,11 +1266,14 @@ export const RoomPage: React.FC = () => {
         <DrawingCanvasModal
           strokes={strokes}
           currentNickname={currentMember?.nickname ?? 'someone'}
+          savedPaintings={photos.filter((p) => p.layout.startsWith('painting'))}
           onAddStroke={handleAddStroke}
           onUndoStroke={handleUndoStroke}
           onClearStrokes={handleClearStrokes}
+          onSavePainting={handleSavePainting}
+          onDeletePainting={handleDeletePhoto}
           onPinToWall={async (dataUrl) => {
-            await handleSavePhoto(dataUrl, 'easel art');
+            await handleSavePhoto(dataUrl, 'easel art', 'pinned easel art to photo wall!');
             setShowDrawing(false);
             setShowPhotobooth(true);
           }}
