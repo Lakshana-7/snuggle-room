@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelIcon } from "../components/PixelIcon";
 import { loadYouTubeApi, parseYouTubeId, fetchTitle } from "./youtube";
-import * as sbModule from "../lib/supabase";
-const supabase: any = (sbModule as any).supabase ?? (sbModule as any).default ?? Object.values(sbModule as any).find((v: any) => v && typeof v.channel === "function") ?? null;
+import { getRoomSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
+
 
 type Song = { id: string; videoId: string; title: string; addedBy: string };
 type MusicState = { queue: Song[]; index: number; playing: boolean; position: number; syncedAt: number };
@@ -83,6 +83,12 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
   useEffect(() => {
     let ch: any = null;
     let bc: BroadcastChannel | null = null;
+    let client: any = null;
+    if (isSupabaseConfigured) {
+      client = getRoomSupabaseClient(roomId);
+    }
+
+
 
     const handle = (event: string, payload: any) => {
       if (event === "state") {
@@ -98,8 +104,8 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
     };
 
     try {
-      if (supabase && typeof supabase.channel === "function") {
-        ch = supabase.channel(`music:${roomId}`, { config: { broadcast: { self: false } } });
+      if (client && typeof client.channel === "function") {
+        ch = client.channel(`music:${roomId}`, { config: { broadcast: { self: false } } });
         ch.on("broadcast", { event: "state" }, ({ payload }: any) => handle("state", payload))
           .on("broadcast", { event: "request" }, () => handle("request", {}))
           .subscribe((status: string) => {
@@ -117,7 +123,7 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
     }
 
     return () => {
-      try { if (ch) supabase.removeChannel(ch); } catch {}
+      try { if (ch) client?.removeChannel(ch); } catch {}
       try { bc?.close(); } catch {}
       sendRef.current = null;
     };
@@ -238,7 +244,7 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
               <li key={s.id} style={{ marginBottom: 6, fontWeight: i === state.index ? 700 : 400 }}>
                 {s.title}
                 <div style={{ fontSize: 12, opacity: 0.7 }}>
-                  added by {s.addedBy}{" "}
+                  added by {s.addedBy ? s.addedBy : 'you'}{" "}
                   <button style={{ ...btn, padding: "0 8px", boxShadow: "none" }} onClick={() => removeSong(s.id)}>remove</button>
                 </div>
               </li>

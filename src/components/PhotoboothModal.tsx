@@ -304,9 +304,10 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
     activeSlot,
   ]);
 
-  // Stream compact preview frames to friends in the same room while camera is open
+  // Stream compact preview frames to friends (throttled to reduce bandwidth & lag)
   useEffect(() => {
     if (!cameraOn || !onSendLiveFrame) return;
+    // 500 ms interval balances freshness and network load
     const id = window.setInterval(() => {
       const video = videoRef.current;
       if (!video || !video.videoWidth || !video.videoHeight) return;
@@ -322,8 +323,9 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
         ctx.scale(-1, 1);
       }
       ctx.drawImage(video, 0, 0, thumbW, thumbH);
-      onSendLiveFrame(c.toDataURL('image/jpeg', 0.52));
-    }, 240);
+      // lower quality JPEG for faster transmission
+      onSendLiveFrame(c.toDataURL('image/jpeg', 0.5));
+    }, 500);
     return () => window.clearInterval(id);
   }, [cameraOn, mirrored, onSendLiveFrame]);
 
