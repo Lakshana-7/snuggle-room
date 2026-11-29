@@ -44,7 +44,6 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [volume, setVolume] = useState(70);
-  const [showVideo, setShowVideo] = useState(false);
 
   const holderRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
@@ -221,7 +220,6 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
               <button style={primary} onClick={togglePlay}>{state.playing ? "pause" : "play"}</button>
               <button style={btn} onClick={next}>next</button>
-              <button style={btn} onClick={() => setShowVideo(v => !v)}>{showVideo ? "hide video" : "show video"}</button>
               <input type="range" min={0} max={100} value={volume} style={{ flex: 1, minWidth: 0 }}
                      onChange={e => changeVolume(Number(e.target.value))} />
             </div>
@@ -251,15 +249,12 @@ export function MusicDock({ roomId, nickname }: { roomId: string; nickname: stri
       )}
 
       <div style={{
-        width: showVideo && joined ? 266 : 0,
-        height: showVideo && joined ? 152 : 0,
+        width: 0,
+        height: 0,
         overflow: "hidden",
-        opacity: showVideo && joined ? 1 : 0,
-        pointerEvents: showVideo && joined ? "auto" : "none",
-        border: showVideo && joined ? "3px solid #4d303a" : "none",
-        borderRadius: 14,
-        boxShadow: showVideo && joined ? "4px 4px 0 #4d303a" : "none",
-        background: "#000",
+        opacity: 0,
+        pointerEvents: "none",
+        position: "absolute",
       }}>
         <div ref={holderRef} />
       </div>

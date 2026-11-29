@@ -40,6 +40,15 @@ interface PhotoboothModalProps {
   } | null;
   friendLiveFrame?: { fromNickname: string; dataUrl: string; atMs: number } | null;
   syncedBanner?: string | null;
+  /** Incoming remote slot image from a friend — merged directly into local slots to avoid race conditions */
+  incomingRemoteSlot?: {
+    slotIndex: number;
+    dataUrl: string;
+    fromNickname: string;
+    half?: 'primary' | 'secondary';
+    mode?: 'single' | 'split';
+    receivedAt: number;
+  } | null;
   onSaveBoothSession: (session: Omit<BoothSession, 'id' | 'updated_at'>) => Promise<void>;
   onClearBoothSession: () => Promise<void>;
   onTriggerSyncedCountdown?: (targetSlot: number, autoSeries?: boolean) => void;
@@ -100,6 +109,7 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
   syncedCountdownSignal,
   friendLiveFrame,
   syncedBanner,
+  incomingRemoteSlot,
   onSaveBoothSession,
   onClearBoothSession,
   onTriggerSyncedCountdown,
@@ -109,7 +119,34 @@ export const PhotoboothModal: React.FC<PhotoboothModalProps> = ({
   onDeletePhoto,
   onClose,
 }) => {
+  // Props are already destructured above; we can use them directly.
   const [tab, setTab] = useState<'studio' | 'wall'>('studio');
+
+  // Merge incoming remote slot (from another friend) into local slots state
+  useEffect(() => {
+    if (incomingRemoteSlot) {
+      setSlots(prev => {
+        const copy = [...prev];
+        const i = incomingRemoteSlot.slotIndex;
+        const slot = copy[i];
+        // Update primary or secondary URL based on the half indicator
+        if (incomingRemoteSlot.half === 'primary') {
+          copy[i] = {
+            ...slot,
+            mode: incomingRemoteSlot.mode ?? slot.mode,
+            primaryUrl: incomingRemoteSlot.dataUrl,
+          };
+        } else {
+          copy[i] = {
+            ...slot,
+            mode: incomingRemoteSlot.mode ?? slot.mode,
+            secondaryUrl: incomingRemoteSlot.dataUrl,
+          };
+        }
+        return copy;
+      });
+    }
+  }, [incomingRemoteSlot]);
 
   // Active shared session state (initialized from room's boothSession or cozy defaults)
   const [layout, setLayout] = useState<PhotoboothLayout>(boothSession?.layout ?? 'strip-4');

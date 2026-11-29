@@ -20,7 +20,6 @@ export const ObjectFeatureModal: React.FC<ObjectFeatureModalProps> = ({
       <div className="cozy-modal feature-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <span className="phase-pill">phase {meta.phase}</span>
             <h2 className="modal-title">{meta.featureTitle}</h2>
           </div>
           <button type="button" className="btn-close" onClick={onClose} aria-label="close">
